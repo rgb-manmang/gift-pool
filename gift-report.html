@@ -1255,7 +1255,10 @@ const GIFT_CURS = {
   hkd: { sym: 'HK$', unit: '港币' }
 };
 function curOf(g){ return (g && g.currency === 'hkd') ? 'hkd' : 'cny'; }
-function priceBarText(g){
+function isExpectGift(p, gid){
+  return !!(p && p.expectGifts && p.expectGifts[gid]);
+}
+function priceBarText(g, pid){
   const c = GIFT_CURS[curOf(g)];
   let t;
   if (g.price){
@@ -1264,7 +1267,7 @@ function priceBarText(g){
   } else {
     t = esc(g.priceRaw || '价格待询');
   }
-  if (g.expect) t += '（同学期待）';
+  if (isExpectGift(findPerson(pid), g.id)) t += '（同学期待）';
   return t;
 }
 function giftCellHTML(g, pid){
@@ -1275,7 +1278,7 @@ function giftCellHTML(g, pid){
   return `<div class="rs-gift${isPicked?' is-picked':''}" onclick="togglePick('${esc(pid)}','${esc(g.id)}')">
     <div class="rg-nm">${esc(g.name)}</div>
     <div class="rg-img">${img}</div>
-    <div class="rg-pr">${priceBarText(g)}</div>
+    <div class="rg-pr">${priceBarText(g, pid)}</div>
   </div>`;
 }
 // 状态列：固定四项「DJ自己准备 / 重新推荐 / 亲自送 / 寄送」；有提交状态黄底☑；□ 在最左
