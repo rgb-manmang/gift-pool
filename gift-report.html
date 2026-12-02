@@ -509,8 +509,8 @@ function resolveReportFromState(){
     }
     return;
   }
-  // v3 索引式：用当前 state.people 和 state.vip/staff 数组顺序解析
-  const allG = [...(state.vip || []), ...(state.staff || [])];
+  // v3 索引式：顺序必须与 app.html 一致 = VIP + 员工 + 临时（临时追加兼容旧链接）
+  const allG = [...(state.vip || []), ...(state.staff || []), ...(state.temp || [])];
   const resolved = obj.items.map(it => {
     if (it._pidx == null) return it;
     const p = (state.people || [])[it._pidx];
@@ -633,6 +633,7 @@ let state = null;
 function loadState(){
   const builtin = JSON.parse(document.getElementById('builtin-data').textContent);
   state = builtin;
+  if (!Array.isArray(state.temp)) state.temp = [];
 }
 function imgSrc(g){
   if (!g) return '';
@@ -644,7 +645,8 @@ function findPerson(id){ return (state.people||[]).find(p => p.id === id); }
 function findGiftById(id){
   if (state.vip)   { const v = state.vip.find(g=>g.id===id);   if (v) return v; }
   if (state.staff) { const s = state.staff.find(g=>g.id===id); if (s) return s; }
-  // 【池删不波及本月】礼物从 VIP/员工池删除后，本月报告里已引用的照常显示（墓碑快照回查）
+  if (state.temp)  { const t = state.temp.find(g=>g.id===id); if (t) return t; }
+  // 【池删不波及本月】礼物从任一池删除后，本月报告里已引用的照常显示（墓碑快照回查）
   return (state.giftTomb && state.giftTomb[id]) || null;
 }
 
@@ -1148,7 +1150,7 @@ function pickerList(pid){
   }
   // 3) 仍不够 → 跨层级兜底
   if (list.length < MAX){
-    const cross = (tier === 'vip' ? (state.staff || []) : (state.vip || [])).filter(g => !seen.has(g.id));
+    const cross = [...(tier === 'vip' ? (state.staff || []) : (state.vip || [])), ...(state.temp || [])].filter(g => !seen.has(g.id));
     seededShuffle(cross, (p.recoSeed || 0) + 13).forEach(g => {
       if (list.length >= MAX) return;
       if (!seen.has(g.id)){ seen.add(g.id); list.push(g); }
